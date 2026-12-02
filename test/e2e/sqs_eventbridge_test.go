@@ -232,7 +232,7 @@ func buildSQSBackedStack(t *testing.T, queueURL string, client *sqs.Client) *sqs
 			}, true
 		},
 	)
-	publisher := notification.NewSQSEventBridgePublisher(queueURL, translator, client)
+	publisher := notification.NewSQSPublisher(queueURL, translator, client)
 	svc.Publishers = map[mm.ConfigurationName]ports.EventPublisher{cfg.Name: publisher}
 
 	ctx, cancel := context.WithCancel(context.Background())

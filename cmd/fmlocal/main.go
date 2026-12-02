@@ -191,7 +191,7 @@ func buildPublishers(ctx context.Context, cfg *configfile.Loaded, ids ports.IDGe
 		switch p.Kind {
 		case configfile.PublisherKindSNSHTTP:
 			pub = notification.NewSNSHTTPPublisher(p.URL, translator, ids, snsClient)
-		case configfile.PublisherKindSQSEventBridge:
+		case configfile.PublisherKindSQSEventBridge, configfile.PublisherKindSQSSNS, configfile.PublisherKindSQSSNSRawDelivery:
 			awsCfg, err := awsconfig.LoadDefaultConfig(ctx,
 				awsconfig.WithRegion(cmp.Or(p.AWSRegion, "us-east-1")),
 				awsconfig.WithCredentialsProvider(credentials.NewStaticCredentialsProvider(
@@ -208,7 +208,11 @@ func buildPublishers(ctx context.Context, cfg *configfile.Loaded, ids ports.IDGe
 					o.BaseEndpoint = &p.AWSEndpoint
 				}
 			})
-			pub = notification.NewSQSEventBridgePublisher(p.QueueURL, translator, client)
+			if p.Kind == configfile.PublisherKindSQSSNS {
+				pub = notification.NewSQSSNSPublisher(p.QueueURL, translator, ids, client)
+			} else {
+				pub = notification.NewSQSPublisher(p.QueueURL, translator, client)
+			}
 		default:
 			return nil, fmt.Errorf("publisher %q: unsupported kind %q", p.ID, p.Kind)
 		}

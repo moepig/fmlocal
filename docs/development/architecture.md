@@ -73,7 +73,7 @@ Wire DTOs live in `dto.go`; the DTO ↔ domain/flexi conversion helpers live in 
 
 Outbound adapters that implement ports.
 
-- `notification` — event publishers. Implements the `EventPublisher` port with the `sns_http` and `sqs_eventbridge` kinds, plus `Multi` for fan-out and `Noop` for unconfigured configurations. `translator.go` projects domain events into the EventBridge envelope shared by both kinds. For the wire payload, delivery semantics, and configuration reference, see [Event publishers](../feature/publishers.md).
+- `notification` transforms domain events into EventBridge envelopes and delivers them over HTTP or SQS. The package also provides fan-out and handles configurations without publishers. See [Event publishers](../feature/publishers.md).
 
 ### Application defaults (`internal/app/defaults/...`)
 

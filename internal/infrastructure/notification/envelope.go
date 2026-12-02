@@ -1,7 +1,4 @@
-// Package notification adapts the EventPublisher port. It translates domain
-// matchmaking events into AWS EventBridge envelopes and delivers them either
-// to an HTTP endpoint (mimicking an SNS HTTP subscription) or to an SQS queue
-// (mimicking EventBridge targeting SQS).
+// Package notification delivers matchmaking events to HTTP endpoints and SQS queues in EventBridge and SNS formats.
 package notification
 
 import (

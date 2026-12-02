@@ -96,7 +96,7 @@ Outbound adapters that deliver lifecycle events to external listeners. For the w
 | Field | Type | Default | Description |
 |---|---|---|---|
 | `id` | string | — | **Required.** Unique identifier. Referenced by `matchmakingConfigurations[*].notificationTargets`. |
-| `kind` | string | — | **Required.** Publisher type. One of `sns_http`, `sqs_eventbridge`. |
+| `kind` | string | — | Required. Publisher type. One of `sns_http`, `sqs_eventbridge`, `sqs_sns`, or `sqs_sns_raw_delivery`. |
 | `enabled` | bool | `false` | When `false`, the publisher is declared but not instantiated. Matchmaking configurations that reference a disabled publisher are rejected at startup. |
 | `onlyEvents` | []string | `[]` | Optional allowlist of event names. When non-empty, only events whose name is in this list are forwarded; others are silently dropped. Valid names: `MatchmakingSearching`, `PotentialMatchCreated`, `AcceptMatch`, `AcceptMatchCompleted`, `MatchmakingSucceeded`, `MatchmakingFailed`, `MatchmakingTimedOut`, `MatchmakingCancelled`. |
 
@@ -108,9 +108,9 @@ Posts events to an HTTP endpoint in the SNS notification envelope format.
 |---|---|---|---|
 | `url` | string | ✅ | HTTP endpoint that receives POST requests. |
 
-### `kind: sqs_eventbridge`
+### SQS publishers
 
-Sends events to an SQS queue as an EventBridge-shaped message body.
+These fields apply to `sqs_eventbridge`, `sqs_sns`, and `sqs_sns_raw_delivery`.
 
 | Field | Type | Required | Description |
 |---|---|---|---|
@@ -127,7 +127,8 @@ fmlocal validates the config before serving any requests and exits with an error
 - `awsApiPort` and `webUIPort` are both required and must differ.
 - Each rule set `name` must be unique.
 - Each publisher `id` must be unique.
-- `sns_http` publishers require `url`; `sqs_eventbridge` publishers require `queueUrl`.
+- `sns_http` publishers require `url`.
+- SQS publishers require `queueUrl`.
 - `onlyEvents` entries must be known event names.
 - Each `matchmakingConfigurations[*].ruleSetName` must match a declared rule set.
 - `flexMatchMode` must be `STANDALONE`.

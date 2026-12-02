@@ -10,7 +10,7 @@ Publishers are wired per matchmaking configuration. Each `matchmakingConfigurati
 
 ## Wire payload
 
-Regardless of the transport, the body delivered to a listener is the same AWS EventBridge envelope GameLift itself publishes for FlexMatch:
+Every publisher starts with the same AWS EventBridge envelope that GameLift publishes for FlexMatch. The publisher kind determines whether the envelope is put inside an SNS notification.
 
 ```json
 {
@@ -64,15 +64,19 @@ Posts the EventBridge envelope to an HTTP endpoint, wrapped in an SNS `Notificat
 - **Success criteria.** HTTP status `<400`. Any `4xx` / `5xx` is treated as a failure (logged, not retried).
 - **Config keys.** Required: `url`.
 
-### `sqs_eventbridge`
+### SQS publishers
 
-Sends the EventBridge envelope to an SQS queue as the message body — mimicking an EventBridge rule targeting SQS.
+All SQS publishers call `SendMessage` directly on a configured SQS-compatible queue. The bundled Docker Compose stack uses `sqs_eventbridge` with ElasticMQ.
 
-- **Use case.** Production-like setup where consumers read from SQS. The bundled `docker compose` stack pairs fmlocal with ElasticMQ and uses this publisher.
-- **Framing.** The SQS `MessageBody` is the EventBridge envelope as JSON. No SNS-style outer wrapping.
-- **Backend.** Any SQS-compatible endpoint works. `awsEndpoint` lets the publisher target a local ElasticMQ instead of real AWS SQS. `awsRegion`, `accessKey`, `secretKey` are forwarded to the AWS SDK but ElasticMQ accepts any value.
-- **Success criteria.** `SendMessage` must not return an error. No response content is validated.
-- **Config keys.** Required: `queueUrl`. Optional: `awsEndpoint`, `awsRegion`, `accessKey`, `secretKey`.
+| Kind | Delivery simulated | SQS message body |
+|---|---|---|
+| `sqs_eventbridge` | EventBridge rule targeting SQS | EventBridge envelope as JSON |
+| `sqs_sns` | SNS subscription with Raw Message Delivery disabled | SNS `Notification` JSON whose `Message` field is the EventBridge envelope as a JSON string |
+| `sqs_sns_raw_delivery` | SNS subscription with Raw Message Delivery enabled | EventBridge envelope as JSON |
+
+`sqs_sns` uses the same placeholder `TopicArn` and `Signature` as `sns_http`. See the [SQS publisher settings](../usage/config.md#sqs-publishers) for queue and endpoint configuration.
+
+Delivery succeeds when `SendMessage` returns successfully.
 
 ## Fan-out and defaults
 
@@ -88,7 +92,6 @@ Sends the EventBridge envelope to an SQS queue as the message body — mimicking
 - A command waits for its notifications to finish. Up to 64 batches per configuration can be in progress; further commands wait before changing state. This limit counts batches rather than bytes.
 - Delivery uses ticket information captured when each event is generated. Later ticket updates and retention cleanup do not change the payload.
 - On shutdown, queued notifications have up to five seconds to drain before delivery is cancelled.
-- `sns_http` emits the stub signature `fmlocal-unsigned`. `sqs_eventbridge` passes credentials to the AWS SDK; fmlocal does not authenticate callers.
 
 ## Configuration reference
 
@@ -119,9 +122,9 @@ publishers:
     url: http://host.docker.internal:9000/sns
 ```
 
-Startup validation (`internal/system/configfile`) rejects: duplicate publisher IDs, unknown or missing `kind`, `sns_http` without `url`, `sqs_eventbridge` without `queueUrl`, matchmaking configurations referencing unknown or disabled publisher IDs, and `onlyEvents` entries that are not in the canonical event list (see the event catalog above).
+To simulate an SNS subscription on the SQS queue, set the kind of `localSQS` to `sqs_sns` or `sqs_sns_raw_delivery`.
 
-`enabled: false` keeps the entry declared but skips instantiation — useful when toggling listeners without editing `notificationTargets`.
+See [startup validation](../usage/config.md#startup-validation) for the constraints on publisher settings.
 
 ### Filtering events per publisher
 
@@ -130,7 +133,7 @@ Startup validation (`internal/system/configfile`) rejects: duplicate publisher I
 - An SQS consumer that only cares about terminal outcomes: `onlyEvents: [MatchmakingSucceeded, MatchmakingFailed, MatchmakingTimedOut, MatchmakingCancelled]`.
 - A noisy HTTP sink used for lifecycle debugging that should skip per-player `AcceptMatch` spam: everything except `AcceptMatch`.
 
-Filtering is implemented as a decorator (`notification.Filtered`) wrapping the concrete publisher; it works identically for `sns_http` and `sqs_eventbridge`. A dropped event is silently skipped — no publisher call, no log line.
+Filtering applies to every publisher kind. A dropped event is skipped silently.
 
 ## Inspecting events locally
 

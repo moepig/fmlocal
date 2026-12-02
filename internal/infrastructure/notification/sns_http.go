@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"time"
 
 	"github.com/moepig/fmlocal/internal/app/ports"
 	mm "github.com/moepig/fmlocal/internal/domain/matchmaking"
@@ -19,25 +18,6 @@ import (
 type HTTPDoer interface {
 	Do(req *http.Request) (*http.Response, error)
 }
-
-// SNSNotification is the payload shape AWS SNS delivers to HTTP subscribers.
-type SNSNotification struct {
-	Type             string `json:"Type"`
-	MessageID        string `json:"MessageId"`
-	TopicARN         string `json:"TopicArn"`
-	Subject          string `json:"Subject,omitempty"`
-	Message          string `json:"Message"`
-	Timestamp        string `json:"Timestamp"`
-	SignatureVersion string `json:"SignatureVersion"`
-	Signature        string `json:"Signature"`
-	SigningCertURL   string `json:"SigningCertURL"`
-	UnsubscribeURL   string `json:"UnsubscribeURL"`
-}
-
-// placeholderTopicARN is the TopicArn fmlocal stamps into every outgoing SNS
-// envelope. fmlocal is not a real SNS topic, so the value is arbitrary; it
-// exists only so consumers that branch on TopicArn see a well-formed string.
-const placeholderTopicARN = "arn:aws:sns:local:000000000000:fmlocal"
 
 type SNSHTTPPublisher struct {
 	URL        string
@@ -58,17 +38,7 @@ func (p *SNSHTTPPublisher) Publish(ctx context.Context, e mm.Event) error {
 	if err != nil {
 		return err
 	}
-	note := SNSNotification{
-		Type:             "Notification",
-		MessageID:        p.IDs.NewID(),
-		TopicARN:         placeholderTopicARN,
-		Message:          string(envelope),
-		Timestamp:        e.OccurredAt().UTC().Format(time.RFC3339Nano),
-		SignatureVersion: "1",
-		Signature:        "fmlocal-unsigned",
-		SigningCertURL:   "http://fmlocal.local/cert.pem",
-		UnsubscribeURL:   "http://fmlocal.local/unsubscribe",
-	}
+	note := newSNSNotification(envelope, p.IDs.NewID(), e.OccurredAt())
 	body, err := json.Marshal(note)
 	if err != nil {
 		return fmt.Errorf("notification: marshal sns notification: %w", err)

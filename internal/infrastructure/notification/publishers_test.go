@@ -52,7 +52,7 @@ func TestSNSHTTPPublisher_POSTsNotification(t *testing.T) {
 	assert.Equal(t, "MatchmakingSearching", env.Detail.Type)
 }
 
-func TestSQSEventBridgePublisher_SendsBody(t *testing.T) {
+func TestSQSPublisher_SendsBody(t *testing.T) {
 	ctrl := gomock.NewController(t)
 	client := mocks.NewMockSQSClient(ctrl)
 
@@ -67,7 +67,7 @@ func TestSQSEventBridgePublisher_SendsBody(t *testing.T) {
 	tk := makeTicket(t)
 	ev := tk.PullEvents()[0]
 	tr := notification.NewTranslator(idgen.NewSequence("e-"), notification.EnvelopeSettings{Region: "us-east-1", AccountID: "000000000000"}, lookupFor(tk))
-	pub := notification.NewSQSEventBridgePublisher("http://elasticmq:9324/queue/fmlocal", tr, client)
+	pub := notification.NewSQSPublisher("http://elasticmq:9324/queue/fmlocal", tr, client)
 	require.NoError(t, pub.Publish(context.Background(), ev))
 	require.NotNil(t, gotIn)
 	var env notification.EventBridgeEnvelope

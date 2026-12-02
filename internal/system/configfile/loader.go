@@ -22,8 +22,10 @@ var configNamePattern = regexp.MustCompile(`^[a-zA-Z0-9.-]*$`)
 type PublisherKind string
 
 const (
-	PublisherKindSNSHTTP        PublisherKind = "sns_http"
-	PublisherKindSQSEventBridge PublisherKind = "sqs_eventbridge"
+	PublisherKindSNSHTTP           PublisherKind = "sns_http"
+	PublisherKindSQSEventBridge    PublisherKind = "sqs_eventbridge"
+	PublisherKindSQSSNS            PublisherKind = "sqs_sns"
+	PublisherKindSQSSNSRawDelivery PublisherKind = "sqs_sns_raw_delivery"
 )
 
 // Publisher holds the settings the composition root needs to instantiate an
@@ -207,9 +209,9 @@ func (l *Loaded) validate() error {
 			if p.URL == "" {
 				return fmt.Errorf("configfile: publisher %q (sns_http) requires url", p.ID)
 			}
-		case PublisherKindSQSEventBridge:
+		case PublisherKindSQSEventBridge, PublisherKindSQSSNS, PublisherKindSQSSNSRawDelivery:
 			if p.QueueURL == "" {
-				return fmt.Errorf("configfile: publisher %q (sqs_eventbridge) requires queueUrl", p.ID)
+				return fmt.Errorf("configfile: publisher %q (%s) requires queueUrl", p.ID, p.Kind)
 			}
 		case "":
 			return fmt.Errorf("configfile: publisher %q missing kind", p.ID)

@@ -87,8 +87,9 @@ Event publisher adapters.
 |-----------------------------|---------------------------------------------------|
 | `envelope.go`               | EventBridge envelope + shared payload types.      |
 | `translator_test.go`        | Tests for translating domain events into payloads. |
+| `sns.go`                    | SNS notification envelope shared by HTTP and SQS. |
 | `sns_http.go`               | `NewSNSHTTPPublisher`: posts SNS-shaped JSON.     |
-| `sqs_eventbridge.go`        | `NewSQSEventBridgePublisher`: sends to SQS.       |
+| `sqs.go`                    | SQS publisher for EventBridge and SNS formats.    |
 | `multi.go`                  | `NewMulti`: fan-out publisher + `Noop`.           |
 | `publishers_test.go`        | Integration tests against fake HTTP/SQS servers.  |
 | `mocks/`                    | Generated mocks for HTTP doer and SQS client.     |
