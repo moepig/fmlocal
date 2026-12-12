@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	smithycbor "github.com/aws/smithy-go/encoding/cbor"
 	"github.com/moepig/flexi"
 	"github.com/moepig/fmlocal/internal/app/defaults/idgen"
 	"github.com/moepig/fmlocal/internal/app/defaults/sysclock"
@@ -561,4 +562,30 @@ func TestStopMatchBackfill_IsUnknownOperation(t *testing.T) {
 func toJSONString(s string) string {
 	b, _ := json.Marshal(s)
 	return string(b)
+}
+
+func TestStartMatchmakingCBORNegativeSkill(t *testing.T) {
+	h := setup(t)
+	body := smithycbor.Encode(smithycbor.Map{
+		"ConfigurationName": smithycbor.String("c1"),
+		"Players": smithycbor.List{smithycbor.Map{
+			"PlayerId": smithycbor.String("p1"),
+			"PlayerAttributes": smithycbor.Map{
+				"skill": smithycbor.Map{"N": smithycbor.NegInt(100)},
+			},
+		}},
+	})
+	resp, err := h.httpSrv.Client().Post(h.httpSrv.URL+"/service/GameLift/operation/StartMatchmaking", "application/cbor", bytes.NewReader(body))
+	require.NoError(t, err)
+	defer resp.Body.Close()
+	data, err := io.ReadAll(resp.Body)
+	require.NoError(t, err)
+	out, err := smithycbor.Decode(data)
+	require.NoError(t, err)
+	require.Equal(t, http.StatusOK, resp.StatusCode, "%#v", out)
+	ticket := out.(smithycbor.Map)["MatchmakingTicket"].(smithycbor.Map)
+	players := ticket["Players"].(smithycbor.List)
+	require.Len(t, players, 1)
+	attrs := players[0].(smithycbor.Map)["PlayerAttributes"].(smithycbor.Map)
+	assert.Equal(t, smithycbor.Float64(-100), attrs["skill"].(smithycbor.Map)["N"])
 }

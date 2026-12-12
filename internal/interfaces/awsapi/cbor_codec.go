@@ -42,9 +42,11 @@ func cborToGoValue(v smithycbor.Value) any {
 	case smithycbor.Bool:
 		return bool(t)
 	case smithycbor.Uint:
-		return float64(t)
+		return uint64(t)
 	case smithycbor.NegInt:
-		return -float64(t) - 1
+		// Smithy already handles the CBOR bias. AsBigInt also covers -2^64.
+		n, _ := smithycbor.AsBigInt(t)
+		return n
 	case smithycbor.Float32:
 		return float64(t)
 	case smithycbor.Float64:
@@ -102,7 +104,7 @@ func goToCBOR(rv reflect.Value, fieldName string) (smithycbor.Value, error) {
 		if i >= 0 {
 			return smithycbor.Uint(uint64(i)), nil
 		}
-		return smithycbor.NegInt(uint64(-i - 1)), nil
+		return smithycbor.NegInt(-uint64(i)), nil
 	case reflect.Uint, reflect.Uint8, reflect.Uint16, reflect.Uint32, reflect.Uint64:
 		return smithycbor.Uint(rv.Uint()), nil
 	case reflect.Float32:
