@@ -8,7 +8,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/credentials v1.21.7
 	github.com/aws/aws-sdk-go-v2/service/gamelift v1.69.3
 	github.com/aws/aws-sdk-go-v2/service/sqs v1.53.3
-	github.com/aws/smithy-go v1.28.13
+	github.com/aws/smithy-go v1.29.0
 	github.com/google/uuid v1.6.0
 	github.com/moepig/flexi v0.4.2
 	github.com/stretchr/testify v1.12.1
