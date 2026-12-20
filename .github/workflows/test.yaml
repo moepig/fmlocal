@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_call:
 
 permissions:
   contents: read
@@ -14,20 +15,28 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: true
 
+      - run: python3 -B -m unittest discover -s .github/release -v
       - name: Run unit tests
-        run: go test -short ./internal/...
+        shell: bash
+        run: |
+          go test -v -short ./internal/... | tee "$RUNNER_TEMP/tests.log"
+          grep -q '^--- PASS:' "$RUNNER_TEMP/tests.log"
 
   e2e-test:
     name: E2E Tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
@@ -35,4 +44,7 @@ jobs:
           cache: true
 
       - name: Run e2e tests
-        run: go test ./test/e2e/...
+        shell: bash
+        run: |
+          go test -v ./test/e2e/... | tee "$RUNNER_TEMP/tests.log"
+          grep -q '^--- PASS:' "$RUNNER_TEMP/tests.log"
