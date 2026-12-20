@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.7
+# syntax=docker/dockerfile:1.7@sha256:a57df69d0ea827fb7266491f2813635de6f17269be881f696fbfdf2d83dda33e
 
 # Build stage runs on the host platform (native) to avoid slow QEMU emulation.
 # Go cross-compiles the binary for the target platform.
