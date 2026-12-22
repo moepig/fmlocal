@@ -45,6 +45,8 @@ aws gamelift describe-matchmaking-configurations \
   - [Source directory layout](docs/development/directory-structure.md)
   - [Verifying with the AWS CLI](docs/development/aws-cli.md)
   - [Running tests locally](docs/development/testing.md)
+  - [GitHub Actions and external release requests](docs/ci/README.md)
+  - [Releasing fmlocal](docs/development/release.md)
 
 ## Repository layout
 
