@@ -1,76 +1,34 @@
-# Release process
+# Releasing fmlocal
 
-fmlocal uses [GoReleaser](https://goreleaser.com/) to build binaries, generate
-release notes, publish GitHub Releases, and push container images to the GitHub
-Container Registry (GHCR). Releases are cut by pushing a `vX.Y.Z` tag.
+[Release](../../.github/workflows/release.yml) publishes archives to GitHub Releases and a multi-platform image to GHCR. See [GitHub Actions](../ci/README.md) for the external dispatch interface, internal workflow calls and required checks.
 
-## How it works
+## Select a version
 
-### 1. Pushing a tag triggers the release
+Run a preview from the repository root to inspect the current main branch without publishing.
 
-The `Release` workflow (`.github/workflows/release.yaml`) runs on any pushed tag
-matching `v*`. It runs `goreleaser release --clean`, which:
-
-1. cross-compiles the `fmlocal` binary for `linux` and `darwin` on `amd64` and
-   `arm64`, embedding the version via `-ldflags "-X main.version=..."`
-2. packages the binaries as `tar.gz` archives plus a `checksums.txt`
-3. generates release notes from the commits since the previous tag
-4. publishes a GitHub Release with the archives and notes
-5. builds a multi-platform image (`linux/amd64`, `linux/arm64`) from
-   `Dockerfile.goreleaser` and pushes it to GHCR
-
-```
-ghcr.io/<owner>/fmlocal:1.2.3
-ghcr.io/<owner>/fmlocal:latest
+```bash
+gh workflow run release.yml --ref main -f mode=check
 ```
 
-The image tag and embedded binary version are bare numbers (`1.2.3`); GoReleaser
-strips the `v` prefix automatically via `{{ .Version }}`.
+Review the SHA, decision and proposed version in the run summary. The previous field in result.json identifies the baseline, the highest stable version with a published GitHub Release. A preview does not reserve the version or commit for a later run.
 
-### 2. Changelog grouping
+| Goal | Action |
+| --- | --- |
+| Publish only eligible dependency updates | Choose weekly on main. A candidate advances the patch version. |
+| Release a fix, feature or breaking change | Review the entire diff from the previous stable release. As a human maintainer, choose patch, minor or major on main. |
+| Publish a first release or an explicit version | Push a new version tag on a tested commit in the history of main. A tag such as v1.2.3-rc.1 produces a prerelease. |
 
-GoReleaser groups the generated notes by commit prefix (see
-`.goreleaser.yaml`):
+The [tag helper](../../tools/release.sh) accepts a stable version without the v prefix and immediately tags the current HEAD and pushes that tag. Check the branch, commit and existing releases before using it.
 
-| Group | Matches |
-|---|---|
-| Features | `feat:` |
-| Bug fixes | `fix:` |
-| Dependencies | `chore(deps):`, `build(deps):` |
-| Others | anything not excluded |
+## Verify the distribution
 
-`docs:`, `test:`, `ci:`, `style:`, `refactor:`, and merge commits are excluded.
-The version is chosen by you (via the tag), so dependency-update commits are
-included in the release notes without needing to bump the version themselves.
+1. Check the source commit in the GitHub Release against the run SHA and the Git tag. The release notes use GitHub's generated notes and include the image digest.
+2. Verify the four tar.gz archives against checksums.txt. The archives cover Linux and macOS on amd64 and arm64. The binary embeds the version without the v prefix.
+3. Check that the versioned image at ghcr.io/moepig/fmlocal contains linux/amd64 and linux/arm64. For v1.2.3 the image tag is 1.2.3. Compare the manifest digest with the release notes.
+4. For the newest stable release, check that latest resolves to the same digest. Prereleases leave latest unchanged.
 
-## Making a release
+## Build and recovery
 
-Use the helper script, which creates and pushes the tag:
+[GoReleaser](../../.goreleaser.yaml) builds the binaries and archives with publication disabled. The [asset checks](../../.github/release/assets.py) verify the build revision, archive contents and checksums. [Image preparation](../../.github/release/images.py) uses Buildx, [Dockerfile.goreleaser](../../Dockerfile.goreleaser) and the Linux binaries to build an OCI archive.
 
-```sh
-./tools/release.sh 1.2.3
-```
-
-Or push the tag manually:
-
-```sh
-git tag v1.2.3
-git push origin v1.2.3
-```
-
-GoReleaser does the rest. There is no Release PR to merge and no manifest to
-update — the tag is the single source of truth for the version.
-
-## Versioning scheme
-
-Versions follow [Semantic Versioning](https://semver.org/). Tags are prefixed
-with `v` (`v1.2.3`). Pre-release tags (e.g. `v1.2.3-rc.1`) are published as
-GitHub pre-releases automatically (`release.prerelease: auto`).
-
-## Configuration files
-
-| File | Purpose |
-|---|---|
-| `.goreleaser.yaml` | GoReleaser configuration (builds, archives, changelog, Docker) |
-| `Dockerfile.goreleaser` | minimal image that copies the pre-built binary |
-| `.github/workflows/release.yaml` | runs GoReleaser on pushed `v*` tags |
+The [publisher](../../.github/release/publish.py) checks the transferred artifacts and release history before it creates a tag or updates a draft. If the run fails, inspect the tag, draft, uploaded assets and image digests before retrying the original run. Stop on a mismatch. If only latest failed, verify the published version and retry the latest job.
