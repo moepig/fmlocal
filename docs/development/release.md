@@ -29,6 +29,6 @@ The [tag helper](../../tools/release.sh) accepts a stable version without the v 
 
 ## Build and recovery
 
-[GoReleaser](../../.goreleaser.yaml) builds the binaries and archives with publication disabled. The [asset checks](../../.github/release/assets.py) verify the build revision, archive contents and checksums. [Image preparation](../../.github/release/images.py) uses Buildx, [Dockerfile.goreleaser](../../Dockerfile.goreleaser) and the Linux binaries to build an OCI archive.
+[GoReleaser](../../.goreleaser.yaml) builds the binaries and archives with publication disabled. The [asset checks](https://github.com/moepig/release-workflows/blob/main/assets.py) verify the build revision, archive contents and checksums. [Image preparation](https://github.com/moepig/release-workflows/blob/main/images.py) uses Buildx, [Dockerfile.goreleaser](../../Dockerfile.goreleaser) and the Linux binaries to build an OCI archive.
 
-The [publisher](../../.github/release/publish.py) checks the transferred artifacts and release history before it creates a tag or updates a draft. If the run fails, inspect the tag, draft, uploaded assets and image digests before retrying the original run. Stop on a mismatch. If only latest failed, verify the published version and retry the latest job.
+The [publisher](https://github.com/moepig/release-workflows/blob/main/publish.py) checks the transferred artifacts and release history before creating a tag and a new draft. If publication stops partway through, compare the tag, draft, uploaded assets and image digests with the original run. Finish missing steps manually. Stop on a mismatch. If only latest failed, restore the alias by digest after checking the newest stable release.
