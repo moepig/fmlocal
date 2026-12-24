@@ -29,6 +29,6 @@ The [tag helper](../../tools/release.sh) accepts a stable version without the v 
 
 ## Build and recovery
 
-[GoReleaser](../../.goreleaser.yaml) builds the binaries and archives with publication disabled. The [asset checks](../../.github/release/assets.py) verify the build revision, archive contents and checksums. [Image preparation](../../.github/release/images.py) uses Buildx, [Dockerfile.goreleaser](../../Dockerfile.goreleaser) and the Linux binaries to build an OCI archive.
+[GoReleaser](../../.goreleaser.yaml) builds the binaries and archives with publication disabled. [Image preparation](../../.github/release/images.py) checks the build revision and uses Buildx, [Dockerfile.goreleaser](../../Dockerfile.goreleaser) and the Linux binaries to build an OCI archive.
 
-The [publisher](../../.github/release/publish.py) checks the transferred artifacts and release history before it creates a tag or updates a draft. If the run fails, inspect the tag, draft, uploaded assets and image digests before retrying the original run. Stop on a mismatch. If only latest failed, verify the published version and retry the latest job.
+The [publisher](../../.github/release/publish.py) checks the archive contents, checksums, image labels and release history before creating a tag and a new draft. If publication stops after creating a tag, inspect the original commit, draft, attachments and image digests. Complete missing steps manually. Stop on any mismatch. If only latest failed, confirm the version is still the newest stable release and update latest to the recorded digest.
