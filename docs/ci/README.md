@@ -19,7 +19,7 @@ After a successful run, read result.json from the release-result-1 artifact, rep
 flowchart TD
     change["Pull request or push to main"] --> tests["test.yaml"]
     request["Dispatch on main or new version tag"] --> release["release.yml"]
-    release --> plan["release-plan.yml"]
+    release --> plan["Plan the release"]
     plan -->|"candidate outside check mode"| publish["release-publish.yml"]
     publish --> tests
     tests -->|"release run only"| build["Build and verify archives and OCI image"]
@@ -36,7 +36,7 @@ flowchart TD
 
 ### Release jobs
 
-Release calls [Release plan](../../.github/workflows/release-plan.yml) and [Release publish](../../.github/workflows/release-publish.yml) through workflow_call in this repository. Maintainers can also dispatch Release from the Actions tab or push a new version tag. Human accounts can select patch, minor or major on main. The tag path validates the version and checks that the target belongs to the history of main.
+The plan job validates the request and selects a version. For a candidate outside check mode, Release calls [Release publish](../../.github/workflows/release-publish.yml) through workflow_call. Maintainers can also dispatch Release from the Actions tab or push a new version tag. Human accounts can select patch, minor or major on main. The tag path validates the version and checks that the target belongs to the history of main.
 
 The [planner](../../.github/release/plan.py) inspects the full diff since the highest stable GitHub Release. The [impact check](../../.github/release/impact.py) compares the modules selected by cmd/fmlocal for Linux and macOS on amd64 and arm64, the Go toolchain and the pinned base image in [Dockerfile.goreleaser](../../Dockerfile.goreleaser). A dependency update that leaves the distribution unchanged is skipped. Source changes or changes that cannot be classified require manual review.
 
