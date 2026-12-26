@@ -1,6 +1,6 @@
 services:
   elasticmq:
-    image: softwaremill/elasticmq-native:1.6.11@sha256:fe3af4a8dd59f310b20e07ec3499cfdeb16a14f518c95ad7e70f200845dce3f5
+    image: softwaremill/elasticmq-native:1.6.16@sha256:8383f29ad746c12981ca2128f689a4b4a93815235f1a7851d2f165316503d132
     container_name: fmlocal-elasticmq
     ports:
       - "9324:9324"
