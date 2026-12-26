@@ -40,4 +40,6 @@ The plan job validates the request and selects a version. Release runs Test for 
 
 The [planner](../../.github/release/plan.py) inspects the full diff since the highest stable GitHub Release. The [dependency check](../../.github/release/impact.py) compares requirements and toolchain versions in go.mod and the pinned base image in [Dockerfile.goreleaser](../../Dockerfile.goreleaser). Compatible updates to indirect and test dependencies also qualify. A change to go.sum alone is skipped. Source changes and incompatible or unclassified updates require manual review.
 
+The planner ignores the root Dockerfile and compose.yaml used for local development. If only those files change, it skips publication. Otherwise, it evaluates the remaining changes.
+
 [Release publish](../../.github/workflows/release-publish.yml) checks out the verified tag. GoReleaser uses the repository's contents and packages write permissions to publish the image to GHCR and the archives, checksums.txt and digests.txt to GitHub Releases. Only the newest stable version updates latest. See [recovery](../development/release.md#build-and-recovery) if publication stops.
