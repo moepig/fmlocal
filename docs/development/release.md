@@ -22,13 +22,13 @@ The [tag helper](../../tools/release.sh) accepts a stable version without the v 
 
 ## Verify the distribution
 
-1. Check the source commit in the GitHub Release against the run SHA and the Git tag. The release notes use GitHub's generated notes and include the image digest.
+1. Match the source commit in the GitHub Release to the run SHA and Git tag.
 2. Verify the four tar.gz archives against checksums.txt. The archives cover Linux and macOS on amd64 and arm64. The binary embeds the version without the v prefix.
-3. Check that the versioned image at ghcr.io/moepig/fmlocal contains linux/amd64 and linux/arm64. For v1.2.3 the image tag is 1.2.3. Compare the manifest digest with the release notes.
+3. Check that the versioned image at ghcr.io/moepig/fmlocal contains linux/amd64 and linux/arm64. For v1.2.3 the image tag is 1.2.3. Compare the manifest digest with the corresponding entry in digests.txt.
 4. For the newest stable release, check that latest resolves to the same digest. Prereleases leave latest unchanged.
 
 ## Build and recovery
 
-[GoReleaser](../../.goreleaser.yaml) builds the binaries and archives with publication disabled. The [asset checks](../../.github/release/assets.py) verify the build revision, archive contents and checksums. [Image preparation](../../.github/release/images.py) uses Buildx, [Dockerfile.goreleaser](../../Dockerfile.goreleaser) and the Linux binaries to build an OCI archive.
+After tests pass, Release creates or verifies the version tag. [GoReleaser](../../.goreleaser.yaml) builds the archives and uses [Dockerfile.goreleaser](../../Dockerfile.goreleaser) to publish the image for both Linux architectures. It pushes the image tags before creating the GitHub Release.
 
-The [publisher](../../.github/release/publish.py) checks the transferred artifacts and release history before it creates a tag or updates a draft. If the run fails, inspect the tag, draft, uploaded assets and image digests before retrying the original run. Stop on a mismatch. If only latest failed, verify the published version and retry the latest job.
+If a run fails after tagging, check GHCR, including latest, even if the GitHub Release is missing. Match the tag SHA, image digests in the build log, draft and existing attachments. Complete missing steps manually. Stop on any mismatch and preserve published version tags.
