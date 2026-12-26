@@ -10,7 +10,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/sqs v1.55.3
 	github.com/aws/smithy-go v1.32.0
 	github.com/google/uuid v1.6.0
-	github.com/moepig/flexi v0.4.2
+	github.com/moepig/flexi v0.4.3
 	github.com/stretchr/testify v1.12.1
 	github.com/testcontainers/testcontainers-go v0.45.0
 	go.uber.org/mock v0.6.0
