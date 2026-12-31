@@ -22,6 +22,7 @@ jobs:
         with:
           go-version-file: go.mod
           cache: true
+      - run: sh scripts/lint-go.sh
 
       - run: python3 -B -m unittest discover -s .github/release -v
       - name: Run unit tests

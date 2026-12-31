@@ -187,16 +187,16 @@ func buildSQSBackedStack(t *testing.T, queueURL string, client *sqs.Client) *sqs
 	  ]
 	}`)
 	cfg := mm.Configuration{
-		Name:              "cfg",
-		ARN:               "arn:aws:gamelift:us-east-1:000000000000:matchmakingconfiguration/cfg",
-		RuleSetName:       "1v1",
-		RuleSetARN:        "arn:aws:gamelift:us-east-1:000000000000:matchmakingruleset/1v1",
-		FlexMatchMode:     mm.FlexMatchModeStandalone,
-		RequestTimeout:    60 * time.Second,
+		Name:                  "cfg",
+		ARN:                   "arn:aws:gamelift:us-east-1:000000000000:matchmakingconfiguration/cfg",
+		RuleSetName:           "1v1",
+		RuleSetARN:            "arn:aws:gamelift:us-east-1:000000000000:matchmakingruleset/1v1",
+		FlexMatchMode:         mm.FlexMatchModeStandalone,
+		RequestTimeout:        60 * time.Second,
 		NotificationTargetIDs: []string{"bus"},
 	}
 	rs := mm.RuleSet{Name: "1v1", ARN: cfg.RuleSetARN, Body: rsBody}
-	
+
 	engine, err := appmm.BuildEngine(cfg, rs, flexi.WithClock(clk))
 	require.NoError(t, err)
 	resolver := appmm.NewStaticEngineResolver()
@@ -237,7 +237,11 @@ func buildSQSBackedStack(t *testing.T, queueURL string, client *sqs.Client) *sqs
 
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	go (&appmm.Ticker{Service: svc, Names: []mm.ConfigurationName{cfg.Name}}).Run(ctx, 50*time.Millisecond)
+	go func() {
+		if err := (&appmm.Ticker{Service: svc, Names: []mm.ConfigurationName{cfg.Name}}).Run(ctx, 50*time.Millisecond); err != nil {
+			t.Errorf("ticker: %v", err)
+		}
+	}()
 
 	apiSrv := awsapi.NewServer(svc, awsapi.Options{}, nil)
 	httpSrv := httptest.NewServer(apiSrv.Handler())

@@ -55,7 +55,7 @@ func (p *SNSHTTPPublisher) Publish(ctx context.Context, e mm.Event) error {
 	if err != nil {
 		return fmt.Errorf("notification: sns http post: %w", err)
 	}
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	_, _ = io.Copy(io.Discard, resp.Body)
 	if resp.StatusCode >= 400 {
 		return fmt.Errorf("notification: sns http subscriber returned %d", resp.StatusCode)

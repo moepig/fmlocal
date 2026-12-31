@@ -87,7 +87,7 @@ func encodeCBOR(v any) ([]byte, error) {
 // fieldName is the JSON key of the field being encoded; it is used to decide
 // whether a float64 should be wrapped in CBOR Tag 1 (epoch timestamp).
 func goToCBOR(rv reflect.Value, fieldName string) (smithycbor.Value, error) {
-	for rv.Kind() == reflect.Ptr || rv.Kind() == reflect.Interface {
+	for rv.Kind() == reflect.Pointer || rv.Kind() == reflect.Interface {
 		if rv.IsNil() {
 			return (*smithycbor.Nil)(nil), nil
 		}
@@ -190,7 +190,7 @@ func isZeroValue(rv reflect.Value) bool {
 		return rv.Float() == 0
 	case reflect.Slice, reflect.Map:
 		return rv.IsNil() || rv.Len() == 0
-	case reflect.Ptr, reflect.Interface:
+	case reflect.Pointer, reflect.Interface:
 		return rv.IsNil()
 	default:
 		return false

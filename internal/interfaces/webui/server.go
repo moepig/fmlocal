@@ -6,6 +6,7 @@ package webui
 import (
 	"context"
 	_ "embed"
+	"errors"
 	"fmt"
 	"html/template"
 	"net/http"
@@ -80,7 +81,9 @@ func (s *Server) Run(ctx context.Context) error {
 		if shutdownErr != nil {
 			_ = srv.Close()
 		}
-		<-errCh
+		if err := <-errCh; !errors.Is(err, http.ErrServerClosed) {
+			return errors.Join(shutdownErr, err)
+		}
 		return shutdownErr
 	case err := <-errCh:
 		return err

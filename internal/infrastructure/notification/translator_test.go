@@ -77,17 +77,6 @@ func TestTranslator_RendersSearchingEnvelope(t *testing.T) {
 	assert.Equal(t, "NOT_AVAILABLE", out.Detail.EstimatedWaitMillis)
 }
 
-func newTranslator(t *testing.T) (*notification.Translator, *mm.Ticket) {
-	t.Helper()
-	tk := makeTicket(t)
-	tr := notification.NewTranslator(
-		idgen.NewSequence("e-"),
-		notification.EnvelopeSettings{Region: "us-east-1", AccountID: "000000000000"},
-		lookupFor(tk),
-	)
-	return tr, tk
-}
-
 func TestTranslator_AllEventTypes(t *testing.T) {
 	now := time.Date(2026, 4, 18, 10, 0, 0, 0, time.UTC)
 	cfg := mm.Configuration{Name: "cfg", ARN: "arn:cfg"}

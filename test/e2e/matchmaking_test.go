@@ -104,15 +104,6 @@ func (s *eventSink) detailTypes() []string {
 	return out
 }
 
-// ticketIDsOf collects the ticketIds present in an envelope's detail.tickets.
-func ticketIDsOf(env notification.EventBridgeEnvelope) []string {
-	out := make([]string, 0, len(env.Detail.Tickets))
-	for _, tk := range env.Detail.Tickets {
-		out = append(out, tk.TicketID)
-	}
-	return out
-}
-
 // rawEnvelopesOfType returns the received envelopes of a given detail.type as
 // generic maps, so a test can assert on the exact JSON keys actually emitted
 // (catching both missing and unexpected fields, which the typed struct hides).
@@ -260,14 +251,14 @@ func buildStackWith(t *testing.T, rsName mm.RuleSetName, ruleSet string, accepta
 	clk := sysclock.System{}
 	ids := idgen.NewUUID()
 	cfg := mm.Configuration{
-		Name:               "cfg",
-		ARN:                "arn:aws:gamelift:us-east-1:000000000000:matchmakingconfiguration/cfg",
-		RuleSetName:        rsName,
-		RuleSetARN:         "arn:aws:gamelift:us-east-1:000000000000:matchmakingruleset/" + string(rsName),
-		FlexMatchMode:      mm.FlexMatchModeStandalone,
-		RequestTimeout:     60 * time.Second,
-		AcceptanceRequired: acceptance,
-		AcceptanceTimeout:  30 * time.Second,
+		Name:                  "cfg",
+		ARN:                   "arn:aws:gamelift:us-east-1:000000000000:matchmakingconfiguration/cfg",
+		RuleSetName:           rsName,
+		RuleSetARN:            "arn:aws:gamelift:us-east-1:000000000000:matchmakingruleset/" + string(rsName),
+		FlexMatchMode:         mm.FlexMatchModeStandalone,
+		RequestTimeout:        60 * time.Second,
+		AcceptanceRequired:    acceptance,
+		AcceptanceTimeout:     30 * time.Second,
 		NotificationTargetIDs: []string{"sink"},
 	}
 	rs := mm.RuleSet{Name: rsName, ARN: cfg.RuleSetARN, Body: rsBody}
@@ -312,7 +303,11 @@ func buildStackWith(t *testing.T, rsName mm.RuleSetName, ruleSet string, accepta
 
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	go (&appmm.Ticker{Service: svc, Names: []mm.ConfigurationName{cfg.Name}}).Run(ctx, 50*time.Millisecond)
+	go func() {
+		if err := (&appmm.Ticker{Service: svc, Names: []mm.ConfigurationName{cfg.Name}}).Run(ctx, 50*time.Millisecond); err != nil {
+			t.Errorf("ticker: %v", err)
+		}
+	}()
 
 	apiSrv := awsapi.NewServer(svc, awsapi.Options{}, nil)
 	httpSrv := httptest.NewServer(apiSrv.Handler())
@@ -857,7 +852,7 @@ func TestE2E_StopMatchBackfillIsUnknownOperation(t *testing.T) {
 	req.Header.Set("X-Amz-Target", "GameLift.StopMatchBackfill")
 	resp, err := st.httpSrv.Client().Do(req)
 	require.NoError(t, err)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	assert.Equal(t, 400, resp.StatusCode)
 	assert.Contains(t, string(body), "UnknownOperationException")

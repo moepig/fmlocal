@@ -98,7 +98,7 @@ func call(t *testing.T, srv *httptest.Server, action, payload string) (int, []by
 	req.Header.Set("X-Amz-Target", "GameLift."+action)
 	resp, err := srv.Client().Do(req)
 	require.NoError(t, err)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	body, _ := io.ReadAll(resp.Body)
 	return resp.StatusCode, body
 }
@@ -577,7 +577,7 @@ func TestStartMatchmakingCBORNegativeSkill(t *testing.T) {
 	})
 	resp, err := h.httpSrv.Client().Post(h.httpSrv.URL+"/service/GameLift/operation/StartMatchmaking", "application/cbor", bytes.NewReader(body))
 	require.NoError(t, err)
-	defer resp.Body.Close()
+	defer func() { _ = resp.Body.Close() }()
 	data, err := io.ReadAll(resp.Body)
 	require.NoError(t, err)
 	out, err := smithycbor.Decode(data)

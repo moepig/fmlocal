@@ -137,7 +137,11 @@ func buildStackWithDeadPublisher(t *testing.T) *stack {
 
 	ctx, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	go (&appmm.Ticker{Service: svc, Names: []mm.ConfigurationName{cfg.Name}}).Run(ctx, 50*time.Millisecond)
+	go func() {
+		if err := (&appmm.Ticker{Service: svc, Names: []mm.ConfigurationName{cfg.Name}}).Run(ctx, 50*time.Millisecond); err != nil {
+			t.Errorf("ticker: %v", err)
+		}
+	}()
 
 	apiSrv := awsapi.NewServer(svc, awsapi.Options{}, nil)
 	httpSrv := httptest.NewServer(apiSrv.Handler())

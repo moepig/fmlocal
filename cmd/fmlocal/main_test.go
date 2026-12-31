@@ -31,7 +31,7 @@ func TestRunPortConflictStopsOtherProcesses(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer listener.Close()
+			defer func() { _ = listener.Close() }()
 			port, err := strconv.Atoi(strings.TrimPrefix(listener.Addr().String(), "127.0.0.1:"))
 			if err != nil {
 				t.Fatal(err)

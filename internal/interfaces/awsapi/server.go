@@ -4,6 +4,7 @@ package awsapi
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"log/slog"
 	"net/http"
@@ -59,7 +60,9 @@ func (s *Server) Run(ctx context.Context) error {
 		if shutdownErr != nil {
 			_ = srv.Close()
 		}
-		<-errCh
+		if err := <-errCh; !errors.Is(err, http.ErrServerClosed) {
+			return errors.Join(shutdownErr, err)
+		}
 		return shutdownErr
 	case err := <-errCh:
 		return err

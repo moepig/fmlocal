@@ -140,7 +140,7 @@ func run(parent context.Context, cfg *configfile.Loaded, logger *slog.Logger) er
 			}
 		}()
 	}
-	logger.Info("starting AWS API server", "port", cfg.AWSAPIPort)
+	logger.Info("starting AWS API server", "version", version, "port", cfg.AWSAPIPort)
 	start("aws api", apiSrv.Run)
 	logger.Info("starting Web UI server", "port", cfg.WebUIPort)
 	start("webui", uiSrv.Run)
