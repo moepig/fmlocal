@@ -617,3 +617,45 @@ func TestService_ValidateRuleSet(t *testing.T) {
 	require.NoError(t, h.svc.ValidateRuleSet(ctx, appmm.ValidateRuleSetCommand{Body: []byte(skillRS)}))
 	require.Error(t, h.svc.ValidateRuleSet(ctx, appmm.ValidateRuleSetCommand{Body: []byte(`{}`)}))
 }
+
+func FuzzProposalDeadline(f *testing.F) {
+	for _, delta := range []int16{-1, 0, 1} {
+		f.Add(delta, true)
+		f.Add(delta, false)
+	}
+	f.Fuzz(func(t *testing.T, delta int16, accepted bool) {
+		h := setup(t, skillRSAccept, true)
+		ctx := context.Background()
+		start := func(id mm.TicketID) *mm.Ticket {
+			ticket, err := h.svc.StartMatchmaking(ctx, appmm.StartMatchmakingCommand{ConfigurationName: "c1", TicketID: id, Players: []flexi.Player{{ID: string(id)}}})
+			require.NoError(t, err)
+			return ticket
+		}
+		one, two := start("one"), start("two")
+		require.NoError(t, h.svc.Tick(ctx, "c1"))
+		old := one.MatchID()
+		require.NotEmpty(t, old)
+		if accepted {
+			require.NoError(t, h.svc.AcceptMatch(ctx, appmm.AcceptMatchCommand{TicketID: "one", PlayerIDs: []mm.PlayerID{"one"}, Accepted: true}))
+		}
+		three := start("three")
+		h.clock.Advance(10*time.Second + time.Duration(delta)*time.Millisecond)
+		require.NoError(t, h.svc.Tick(ctx, "c1"))
+		if delta < 0 {
+			require.Equal(t, old, one.MatchID())
+			require.Equal(t, old, two.MatchID())
+			require.Equal(t, mm.StatusRequiresAcceptance, one.Status())
+			return
+		}
+		require.Equal(t, mm.StatusCancelled, two.Status())
+		if !accepted {
+			require.Equal(t, mm.StatusCancelled, one.Status())
+			return
+		}
+		require.Equal(t, mm.StatusRequiresAcceptance, one.Status())
+		require.NotEmpty(t, one.MatchID())
+		require.NotEqual(t, old, one.MatchID())
+		require.Equal(t, one.MatchID(), three.MatchID())
+		require.Empty(t, one.PlayerAcceptances())
+	})
+}

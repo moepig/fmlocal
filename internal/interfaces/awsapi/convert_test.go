@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"github.com/moepig/flexi"
 	mm "github.com/moepig/fmlocal/internal/domain/matchmaking"
@@ -162,4 +163,33 @@ func TestTranslateDomainError_Coverage(t *testing.T) {
 	_ = unknown
 	apiErr := translateDomainError(assert.AnError)
 	assert.Equal(t, "InternalServiceException", apiErr.TypeName)
+}
+
+func FuzzAttributeProtocols(f *testing.F) {
+	f.Add("", int32(0), true)
+	f.Add("地域😀", int32(-17), false)
+	f.Fuzz(func(t *testing.T, s string, n int32, empty bool) {
+		if len(s) > 256 || !utf8.ValidString(s) {
+			return
+		}
+		number := float64(n) / 4
+		list := []string{s, "", s}
+		values := map[string]float64{s: number}
+		if empty {
+			list = []string{}
+			values = map[string]float64{}
+		}
+		want := map[string]AttributeValue{"s": {S: &s}, "n": {N: &number}, "list": {SL: &list}, "map": {SDM: &values}}
+		raw, err := json.Marshal(want)
+		require.NoError(t, err)
+		encoded, err := encodeCBOR(want)
+		require.NoError(t, err)
+		converted, err := cborBodyToJSON(encoded)
+		require.NoError(t, err)
+		for _, body := range [][]byte{raw, converted} {
+			var dto map[string]AttributeValue
+			require.NoError(t, json.Unmarshal(body, &dto))
+			require.Equal(t, want, attributesToDTO(attributesFromDTO(dto)))
+		}
+	})
 }
